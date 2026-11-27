@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Orbit Performer</title>
+<script>
+  try { if (localStorage.getItem('theme') !== 'light') document.documentElement.dataset.theme = 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22none%22 stroke=%22%23c8ff00%22 stroke-width=%222%22/%3E%3Ccircle cx=%2214%22 cy=%228%22 r=%222%22 fill=%22%23c8ff00%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"></script>
+<script src="net.js"></script>
+</head>
+<body>
+
+<div class="wrap perf">
+
+  <div class="perf-top">
+    <div>
+      <div class="label">Orbit Ensemble · performer</div>
+      <div class="label" style="margin:0">Room <span id="roomTxt" style="color:var(--fg)">—</span></div>
+    </div>
+    <button class="theme-btn" id="themeBtn">◐</button>
+  </div>
+
+  <!-- Before joining -->
+  <div class="join-screen">
+    <button class="btn btn-play" id="joinBtn">▶ &nbsp;Join</button>
+    <p class="hint" id="joinHint">Volume up, silent switch off, no Bluetooth speakers. Keep this page open with the screen on.</p>
+  </div>
+
+  <!-- After joining -->
+  <div class="only-joined" style="flex-direction:column; gap:0.8rem">
+    <div class="label" style="text-align:center; margin:0" id="subTxt">Group</div>
+    <div class="voice-big" id="voiceBig">·</div>
+    <div class="status-line" id="statusTxt">CONNECTING…</div>
+    <div class="stats-line" id="nowTxt" style="color:var(--fg)"></div>
+    <div class="stats-line" id="statsTxt"></div>
+    <button class="btn btn-reset" id="testBtn">♪ &nbsp;Test sound</button>
+  </div>
+
+  <canvas class="ring only-joined" id="ring"></canvas>
+
+  <div class="ctrl-group">
+    <div class="ctrl-row">
+      <div class="ctrl-hd"><span class="cn">Volume</span><span class="cv" id="volVal">0.80</span></div>
+      <input type="range" id="volCtrl" min="0" max="1" step="0.01" value="0.8">
+    </div>
+    <div class="ctrl-row only-joined" style="flex-direction:column">
+      <div class="ctrl-hd"><span class="cn">Latency trim</span><span class="cv" id="trimVal">0 ms</span></div>
+      <input type="range" class="r2" id="trimCtrl" min="-100" max="250" step="1" value="0">
+      <p class="hint">Sounds late against the others? Move right.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- A glow on every note this phone plays -->
+<div class="note-flash" id="noteFlash"></div>
+
+<!-- Standby: black screen (tap to peek) -->
+<div class="standby-screen" id="standbyScreen"><span class="standby-dot" id="standbyDot"></span></div>
+
+<script type="module" src="performer.js"></script>
+</body>
+</html>
