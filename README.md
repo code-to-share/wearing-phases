@@ -63,7 +63,7 @@ A performer laptop can tick *play the room here* to rehearse in headphones; *als
 
 ## The pieces
 
-Two pieces are built in, first in the score menu, followed by a short phasing test. Each has a score and, above the code editor, buttons for its live-code sections: a click puts that section in the editor; **Play** sends it. Set *In a group* to *each note goes to one phone* for the grain sections.
+Two pieces are built in, first in the score menu, followed by a short phasing test. Each has a score and its own live code: pick it in the **load** menu above the code editor (which also has a short example) to put it in the editor; **Play** sends it. Set *In a group* to *each note goes to one phone* for the grain sections.
 
 - **for pocket cellos** — 3 groups, 9 min. Cello samples from GAMMA (`assets/cello/`). Every phone of a group plays the same bow stroke, each a little faster and so a little higher, like tape: a unison blooms into a microtonal cluster (*repouso*), tremolo swarms in (*enxame*), rough bowing in wide clusters (*fricção*), and everything glides back into one note (*volta*). The live code cuts the same cellos into grains and throws them across the phones.
 - **for seismographs** — 4 groups, 9 min. A real day of earthquakes (USGS), 24 hours in 7 minutes. Each group of phones is a real seismic station (Montréal, Riachuelo, Borgarfjörður, Davao). Each quake rings in the room when it breaks; seconds later its P wave knocks on the stations it reaches and its S wave rumbles, at the real travel times; stations in the shadow zone hear nothing. The sounds are the scstd synth (`assets/scstd/`); the live code is its vocabulary (*núcleo, placas, magma, falha, manto*) remade in Strudel. Another day: `node tools/make_tempos.mjs day.geojson`.
@@ -88,7 +88,7 @@ Open `editor.html` from the score panel, or write `score.json` by hand. A score 
 
 One thing only It’s a code phase reads:
 
-- `"code": [{ "name": "I", "code": "…" }]` on the score: live-code sections, offered as buttons above the conductor's editor.
+- `"code": [{ "name": "I", "code": "…" }]` on the score: live-code sections, offered in the **load** menu above the conductor's editor.
 
 Built-in scores are in `score/scores.js` and `score/mixed-pieces.js`, with their sounds in `assets/`. A piece of your own is a public GitHub folder with `score.json` and its sounds; paste its link into the score panel.
 
