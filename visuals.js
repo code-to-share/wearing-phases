@@ -77,12 +77,14 @@ export class Visuals {
 //   ref     phone 1's place, 0–1 (the grey hand)
 //   gap     how far this phone is ahead of phone 1, 0–1 around the ring
 //   ratio   the score's drift ratio now (1 = no drift); spread the same, across groups
-//   ahead   seconds this phone is ahead of phone 1 of group A, in the score
+//   ahead   seconds this phone is ahead of phone 1 of group A (drift and spread)
 //   level   how loud this phone's part of the score is, 0–1
 //   stime   seconds into the score (0 when it is not playing)
 //   hit     1 on every live-coded note that reaches this phone, fading to 0
 //   cycle   this phone's Strudel cycle (with its drift)
-export const VARS = { phase: 0, ref: 0, gap: 0, ratio: 1, spread: 1, ahead: 0, level: 0, stime: 0, hit: 0, cycle: 0 };
+//   group   this phone's group: 0 = A, 1 = B…;  rank  its number in the group (1, 2…)
+// phase, ref, gap and ahead follow the score while it plays, else the live code.
+export const VARS = { phase: 0, ref: 0, gap: 0, ratio: 1, spread: 1, ahead: 0, level: 0, stime: 0, hit: 0, cycle: 0, group: 0, rank: 1 };
 
 export const DEFAULT_VISUALS = `osc(8, 0.05, 1.2)
   .kaleid(4)

@@ -4,11 +4,8 @@
 // performers, plays its part of the live code (engine.js) and of the score
 // (scoreplay.js), and shows it as an orbit:
 //
-//   · the circle turns with the music; a faint hand shows where phone 1 of the
+//   · the circle turns with the music; a grey hand shows where phone 1 of the
 //     group is, so drift is something you can see: your hand pulls away from it
-//   · the screen glows in the group's colour, as bright as this phone is loud
-//   · live-coded notes are sparks; the score is a slow tide around the circle
-//   · when everything aligns, the hands meet and the ring pulses
 // No code is ever shown. Everything technical is behind ⚙︎.
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -38,7 +35,6 @@ const myId = (() => {
 })();
 
 let trimMs = +(store.get('mx-trim') || 0); // manual latency trim, + = play earlier
-let calm = store.get('mx-calm') === '1';
 let client = null, state = null, joined = false, seenSeq = 0, badSignature = false;
 let verifyKey = null, keyError = null;
 try { verifyKey = await importVerifier(hashParams.get('pk')); } catch (e) { keyError = e.message; }
@@ -63,11 +59,10 @@ function dropIfStale() {
 // PLAYING
 // ═══════════════════════════════════════════════════════════════════════════════
 let compiledVer = 0, compileErr = null;
-const sparks = []; // notes to show: { t (shared ms when heard), shown }
 
 const player = new Player({
   sharedNow, offset: () => clock.offset, trim: () => trimMs,
-  onNote: n => { sparks.push({ t: n.t, born: null }); if (sparks.length > 200) sparks.splice(0, sparks.length - 200); noteIn(n); },
+  onNote: n => noteIn(n),
   onCompiled: (slot, ver, err) => {
     if (ver >= compiledVer) { compiledVer = ver; compileErr = err; player.errors.clear(); }
     sendPresence();
@@ -315,172 +310,14 @@ function fit() {
   if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
 }
 
-// Stars: the same sky every time on this phone
-const stars = (() => {
-  let s = [...myId].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261) >>> 0;
-  const rnd = () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909)) >>> 0) / 4294967296;
-  return Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), r: 0.4 + rnd() * 1.1, a: 0.15 + rnd() * 0.45, p: rnd() * 6.28 }));
-})();
-
-let glow = 0, tide = 0, lastGap = 0, pulse = 0, beat = 0, lastCycle = null, idleSpin = 0, lastFrame = performance.now();
-const particles = [];
-const hsl = (g, a) => groupColor(g).replace(/\)$/, ` / ${a})`); // the group's colour, see-through
-
-// Where the hands are. Two clocks can turn at once:
-//   score: { mine, first } positions 0–1 in this phone's loudest sound (as in Phase Study)
-//   code:  { mine, first } this phone's live-code cycle
-// and `others`: every other phone of the room on each ring, [{ g, pos }]
-function hands(a) {
-  const S = state, now = sharedNow(), out = { score: null, code: null };
-  const C = S && S.code;
-  if (C && C.playing && now >= C.startAt && (!C.stopAt || now < C.stopAt)) {
-    const c = cycleAt(C.tempo, now), others = [];
-    for (const [g, ranks] of Object.entries(S.ranks || {}))
-      for (const r of ranks) if (!(g === a[0] && r === a[1])) others.push({ g, pos: phoneCycle(C, g, r, c) });
-    out.code = { mine: phoneCycle(C, a[0], a[1], c), first: phoneCycle(C, a[0], 1, c), others };
-  }
-  const n = score.now();
-  if (n.mine !== null) {
-    const others = score.roomPositions(S).filter(p => !(p.g === a[0] && p.r === a[1]));
-    out.score = { mine: n.mine, first: n.first, others };
-  }
-  return out.score || out.code ? out : null;
-}
-
-function level() {
-  if (!analyser) return 0;
-  analyser.getFloatTimeDomainData(levelBuf);
-  let sum = 0;
-  for (let i = 0; i < levelBuf.length; i++) sum += levelBuf[i] * levelBuf[i];
-  return Math.min(1, Math.sqrt(sum / levelBuf.length) * 3.2);
-}
-
-function renderLoop(tNow) {
-  const dt = Math.min(0.1, (tNow - lastFrame) / 1000); lastFrame = tNow;
+function renderLoop() {
   fit();
-  const S = state, a = myAssign(S), standby = renderStandby();
-  const g = a ? a[0] : null;
-  const cx = W / 2, cy = H * 0.47, R = Math.min(W, H) * 0.3;
+  const a = myAssign(state), standby = renderStandby();
   g2.fillStyle = '#000'; g2.fillRect(0, 0, W, H);
-
-  // Stars (twinkling slowly)
-  const tw = tNow / 1000;
-  for (const s of stars) {
-    g2.globalAlpha = s.a * (0.75 + 0.25 * Math.sin(tw * 0.6 + s.p));
-    g2.fillStyle = '#e8e4d9';
-    g2.beginPath(); g2.arc(s.x * W, s.y * H, s.r * dpr, 0, 6.283); g2.fill();
-  }
-  g2.globalAlpha = 1;
   syncVisuals(standby || !joined ? null : a);
   if (standby || !joined) { requestAnimationFrame(renderLoop); return; }
-  // The conductor chooses the phones' screen: the ring (as Phase Study) or stars and sparks
-  const ringLook = !S || S.look !== 'stars';
-  document.body.classList.toggle('look-ring', ringLook);
-  if (ringLook) { renderClassic(a); renderHud(a); requestAnimationFrame(renderLoop); return; }
-
-  // The light: as bright as this phone is loud. Rises fast, falls slowly;
-  // calm light is softer and slower. Never flickers.
-  const target = level() * (calm ? 0.35 : 0.85);
-  const k = target > glow ? (calm ? 2.5 : 7) : (calm ? 0.8 : 2);
-  glow += (target - glow) * Math.min(1, k * dt);
-  if (g && glow > 0.003) {
-    const grad = g2.createRadialGradient(cx, cy, R * 0.2, cx, cy, Math.max(W, H) * 0.75);
-    grad.addColorStop(0, hsl(g, Math.min(0.9, glow)));
-    grad.addColorStop(1, hsl(g, 0));
-    g2.fillStyle = grad; g2.fillRect(0, 0, W, H);
-  }
-
-  const col = g ? groupColor(g) : '#777';
-  const h = a ? hands(a) : null;
-  // The score's tide: the ring thickens as the score part swells
-  const sn = score.now();
-  tide += ((sn.level || 0) - tide) * Math.min(1, 1.5 * dt);
-  // Downbeats: a soft brightening on every new cycle of the live code
-  if (h && h.code) {
-    const cyc = Math.floor(h.code.mine);
-    if (lastCycle !== null && cyc !== lastCycle) beat = 1;
-    lastCycle = cyc;
-  } else lastCycle = null;
-  beat = Math.max(0, beat - dt * 2.5);
-
-  const ang = p => -Math.PI / 2 + (p - Math.floor(p)) * Math.PI * 2;
-  const tip = (p, r) => [cx + Math.cos(ang(p)) * r, cy + Math.sin(ang(p)) * r];
-  // One ring per clock: the score outside (like Phase Study), the code inside;
-  // with only one of them playing, it takes the outer ring
-  const rings = [];
-  if (h && h.score) rings.push({ ...h.score, R, kind: 'score' });
-  if (h && h.code) rings.push({ ...h.code, R: h.score ? R * 0.62 : R, kind: 'code' });
-  if (!rings.length) {
-    idleSpin += dt * 0.05;
-    rings.push({ mine: idleSpin, first: idleSpin, others: [], R, kind: 'idle' });
-  }
-  let pos = rings[0].mine, handR = rings[0].R;
-  for (const ring of rings) {
-    const rr = ring.R;
-    // The ring itself (the score's ring swells with the score part, the code's brightens on the beat)
-    g2.lineWidth = (1.5 + (ring.kind === 'score' ? tide * 10 : 0)) * dpr;
-    g2.strokeStyle = g ? hsl(g, 0.22 + (ring.kind === 'code' ? 0.3 * beat : 0.3 * tide)) : 'rgb(255 255 255 / 0.15)';
-    g2.beginPath(); g2.arc(cx, cy, rr, 0, 6.283); g2.stroke();
-    // Everyone else in the room: a dot each, in their group's colour
-    for (const o of ring.others || []) {
-      const [ox, oy] = tip(o.pos, rr);
-      g2.fillStyle = hsl(o.g, o.g === g ? 0.75 : 0.45);
-      g2.beginPath(); g2.arc(ox, oy, (o.g === g ? 4 : 3) * dpr, 0, 6.283); g2.fill();
-    }
-    // Ghost hand: phone 1 of the group
-    if (a && a[1] > 1 && ring.kind !== 'idle') {
-      const [gx, gy] = tip(ring.first, rr);
-      g2.strokeStyle = 'rgb(255 255 255 / 0.22)'; g2.lineWidth = 1.5 * dpr;
-      g2.beginPath(); g2.moveTo(cx, cy); g2.lineTo(gx, gy); g2.stroke();
-      if (ring === rings[0]) {
-        // Align: the hands meet again
-        let gap = Math.abs((ring.mine - ring.first) % 1); gap = Math.min(gap, 1 - gap);
-        if (lastGap > 0.03 && gap < 0.004) pulse = 1;
-        lastGap = gap;
-      }
-    }
-    // This phone's hand
-    const [hx, hy] = tip(ring.mine, rr);
-    g2.strokeStyle = col; g2.lineWidth = (ring === rings[0] ? 3 : 2) * dpr; g2.globalAlpha = ring.kind === 'idle' ? 0.35 : 1;
-    g2.beginPath(); g2.moveTo(cx, cy); g2.lineTo(hx, hy); g2.stroke();
-    g2.fillStyle = col;
-    g2.beginPath(); g2.arc(hx, hy, ((ring === rings[0] ? 5 : 4) + 3 * (ring.kind === 'code' ? beat : 0)) * dpr, 0, 6.283); g2.fill();
-    g2.globalAlpha = 1;
-    if (ring.kind === 'code') { pos = ring.mine; handR = rr; } // sparks fly from the code's hand
-  }
-  g2.fillStyle = col;
-  g2.beginPath(); g2.arc(cx, cy, 2.5 * dpr, 0, 6.283); g2.fill();
-  const [hx, hy] = tip(pos, handR);
-
-  // Sparks: one for every live-coded note this phone plays, when it's heard
-  const now = sharedNow();
-  for (const s of sparks) if (!s.born && s.t <= now) {
-    s.born = true;
-    if (h) {
-      const an = ang(pos);
-      particles.push({ x: hx, y: hy, vx: Math.cos(an) * 40 * dpr, vy: Math.sin(an) * 40 * dpr, life: 1 });
-    }
-  }
-  for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].born || sparks[i].t < now - 2000) sparks.splice(i, 1);
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.life -= dt * (calm ? 1.2 : 1.6); p.x += p.vx * dt; p.y += p.vy * dt;
-    if (p.life <= 0) { particles.splice(i, 1); continue; }
-    g2.globalAlpha = p.life * (calm ? 0.5 : 0.9);
-    g2.fillStyle = col;
-    g2.beginPath(); g2.arc(p.x, p.y, (1.5 + 3 * p.life) * dpr, 0, 6.283); g2.fill();
-  }
-  g2.globalAlpha = 1;
-
-  // Align pulse: a ring that opens out and fades
-  if (pulse > 0) {
-    g2.strokeStyle = g ? hsl(g, pulse * 0.8) : `rgb(255 255 255 / ${pulse})`;
-    g2.lineWidth = 2 * dpr;
-    g2.beginPath(); g2.arc(cx, cy, R * (1 + (1 - pulse) * 0.6), 0, 6.283); g2.stroke();
-    pulse = Math.max(0, pulse - dt * 0.8);
-  }
-
-  renderHud(a);
+  document.body.classList.add('look-ring');
+  renderClassic(a); renderHud(a);
   requestAnimationFrame(renderLoop);
 }
 
@@ -636,12 +473,21 @@ function visualVars() {
   } else if (sAhead.layer) { sAhead.carry += sAhead.v; sAhead.layer = null; }
   sAhead.v = ahead;
   const has = n && n.mine !== null;
-  let cycle = 0;
-  if (a && C && C.playing && C.tempo) { const t = sharedNow(); cycle = Math.max(0, phoneCycle(C, a[0], a[1], cycleAt(C.tempo, t))); }
+  let cycle = 0, live = null;
+  if (a && C && C.playing && C.tempo && tn >= C.startAt) {
+    const c = cycleAt(C.tempo, tn), cps = cpsAt(C.tempo, tn) || 0.5;
+    const mine = phoneCycle(C, a[0], a[1], c), first = phoneCycle(C, a[0], 1, c), a1 = phoneCycle(C, 'A', 1, c);
+    cycle = Math.max(0, mine);
+    live = { phase: ((mine % 1) + 1) % 1, ref: ((first % 1) + 1) % 1, gap: (((mine - first) % 1) + 1) % 1, ahead: (mine - a1) / cps };
+  }
+  // With the score playing, its sound sets phase, ref, gap and ahead; with only
+  // live code, its cycle does (this phone's against phone 1 of its group and of A)
   return {
-    phase: has ? n.mine : 0, ref: has ? n.first : 0, gap: has ? ((n.mine - n.first) % 1 + 1) % 1 : 0,
-    ratio: has ? n.ratio : 1, spread: has ? n.spread : 1, ahead,
+    phase: has ? n.mine : live ? live.phase : 0, ref: has ? n.first : live ? live.ref : 0,
+    gap: has ? ((n.mine - n.first) % 1 + 1) % 1 : live ? live.gap : 0,
+    ratio: has ? n.ratio : 1, spread: has ? n.spread : 1, ahead: has ? ahead : live ? live.ahead : 0,
     level: n ? n.level || 0 : 0, stime: n && n.st > 0 ? n.st : 0, hit, cycle,
+    group: a ? Math.max(0, LETTERS.indexOf(a[0])) : 0, rank: a ? a[1] : 1,
   };
 }
 function syncVisuals(a) {
@@ -680,13 +526,11 @@ function renderStandby() {
 // ── Boot ──────────────────────────────────────────────────────────────────────
 $('roomTxt').textContent = room || '—';
 $('trimCtrl').value = trimMs;
-$('calmCtrl').checked = calm;
 updateTrim();
 $('joinBtn').onclick = join;
 $('testBtn').onclick = testSound;
 $('volCtrl').oninput = updateVol;
 $('trimCtrl').oninput = updateTrim;
-$('calmCtrl').onchange = () => { calm = $('calmCtrl').checked; store.set('mx-calm', calm ? '1' : '0'); };
 $('gearBtn').onclick = () => $('panel').showModal();
 $('panelClose').onclick = () => $('panel').close();
 $('standbyScreen').onclick = () => { peekUntil = localNow() + 5000; };

@@ -162,16 +162,22 @@
 
       <section>
         <div class="ctrl-title">Phone screen</div>
-        <label class="hint words-lbl">Phone screen <select id="lookSel" class="score-sel look-sel">
-          <option value="ring">the ring (as in Phase Study)</option>
-          <option value="stars">stars and sparks</option>
-        </select></label>
         <label class="hint words-lbl"><input type="checkbox" id="codeInfoCtrl" checked> show on the phones which lines of live code reach them (for rehearsing and understanding)</label>
       </section>
 
       <!-- ── VISUALS ───────────────────────────────────────────────────── -->
       <section>
         <div class="ctrl-title">Visuals · Hydra on the phones</div>
+        <div class="opts" style="margin-bottom:0.4rem">
+          <label>load <select id="hydraPreset">
+            <option value="">…</option>
+            <option value="Default">Default</option>
+            <option value="Parangolé 1">Parangolé 1</option>
+            <option value="Parangolé 2">Parangolé 2</option>
+            <option value="Parangolé 3">Parangolé 3</option>
+            <option value="Parangolé 4">Parangolé 4</option>
+          </select></label>
+        </div>
         <textarea id="hydraCode" class="msg-ctrl hydra-code" rows="7" spellcheck="false" autocomplete="off"></textarea>
         <div class="opts" style="margin-top:0.5rem">
           <label>to <input type="text" id="hydraGroups" class="weights-ctrl" value="all" title="all, or group letters: AB"></label>
@@ -191,11 +197,12 @@
             <dt>ref</dt><dd>phone 1's hand (the grey one), 0–1</dd>
             <dt>gap</dt><dd>how far ahead of phone 1, 0–1 around the ring</dd>
             <dt>ratio · spread</dt><dd>the score's drift now (1 = none)</dd>
-            <dt>ahead</dt><dd>seconds ahead of phone 1 of group A, in the score</dd>
+            <dt>ahead</dt><dd>seconds ahead of phone 1 of group A</dd>
             <dt>level</dt><dd>how loud this phone's part of the score is, 0–1</dd>
             <dt>stime</dt><dd>seconds into the score</dd>
             <dt>hit</dt><dd>1 on each live-coded note this phone plays, fading</dd>
             <dt>cycle</dt><dd>this phone's Strudel cycle, with its drift</dd>
+            <dt>group · rank</dt><dd>its group (0 = A, 1 = B…) and its number in the group</dd>
           </dl>
           <pre>osc(10, 0.1, () =&gt; gap * 6)
   .kaleid(4).rotate(() =&gt; phase * 6.28)

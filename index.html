@@ -60,12 +60,11 @@
   <label class="prow"><span>Latency trim <b id="trimVal">0 ms</b></span>
     <input type="range" id="trimCtrl" min="-100" max="250" step="1" value="0"></label>
   <p class="phint">Sounding late against the phones around you? Move right.</p>
-  <label class="pcheck"><input type="checkbox" id="calmCtrl"> Calm light (softer, slower changes)</label>
   <p class="pstats" id="statsTxt"></p>
   <p class="pstats">Room <span id="roomTxt">—</span></p>
 </dialog>
 
-<!-- Standby: near-black, stars and a status dot (tap to peek) -->
+<!-- Standby: near-black and a status dot (tap to peek) -->
 <div class="standby-screen" id="standbyScreen"><span class="standby-dot" id="standbyDot"></span></div>
 
 <script type="module" src="performer.js"></script>

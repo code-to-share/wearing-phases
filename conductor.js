@@ -19,6 +19,7 @@ import {
 } from './engine.js';
 import { ScorePlayer } from './scoreplay.js';
 import { Visuals, DEFAULT_VISUALS } from './visuals.js';
+import { PRESETS } from './visuals-presets.js';
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -358,7 +359,6 @@ async function apply(a, from) {
     case 'standby': S.standby = !S.standby; break;
     case 'words': S.words = !!a.on; break;
     case 'codeInfo': S.codeInfo = !!a.on; break;
-    case 'look': S.look = a.look === 'stars' ? 'stars' : 'ring'; break;
     case 'hydra': {
       const code = String(a.code || '').slice(0, 4000);
       if (a.stop || !code.trim()) { S.hydra = null; break; }
@@ -659,27 +659,30 @@ function renderScoreControls() {
   $('standbyBtn').classList.toggle('on', !!S.standby);
 }
 
-// The piece's own code, in sections (score.code: [{ name, code }]): a click
-// puts one in the editor (undoable with Ctrl/⌘+Z); Play sends it as usual
-let loadedSection = null;
+// The pieces' own code, in sections (score.code: [{ name, code }]): picking
+// one in the menu puts it in the editor (undoable with Ctrl/⌘+Z); Play sends it as usual
+function pieceCodeList() {
+  const scores = SCORES.slice(), cur = S.score.score;
+  if (cur && !scores.includes(cur)) scores.push(cur);
+  return scores.flatMap(sc => (Array.isArray(sc.code) ? sc.code : []).map((c, i, all) =>
+    ({ label: (sc.title || 'Score') + (all.length > 1 ? ' · ' + (c.name || 'part ' + (i + 1)) : ''), code: c.code })));
+}
 function renderPieceCode() {
-  const sc = S.score.score, list = (sc && Array.isArray(sc.code)) ? sc.code : [];
-  const box = $('pieceCode');
-  const html = list.length ? (list.length > 1 ? '<span>this piece’s code:</span>' : '') + list.map((c, i) =>
-    `<button class="btn btn-reset btn-small${loadedSection === `${comp.title}|${i}` ? ' loaded' : ''}" data-i="${i}" title="Put it in the editor">${list.length > 1 ? escapeHTML(c.name || 'part ' + (i + 1)) : '↓ load this piece’s code'}</button>`).join('') : '';
+  const list = pieceCodeList(), box = $('pieceCode');
+  const html = '<label>load <select id="pieceCodeSel"><option value="">…</option><option value="ex">Example</option>' +
+    list.map((c, i) => `<option value="${i}">${escapeHTML(c.label)}</option>`).join('') + '</select></label>';
   if (box.dataset.html === html) return;
   box.innerHTML = box.dataset.html = html;
-  box.querySelectorAll('[data-i]').forEach(b => {
-    b.onclick = () => {
-      const c = list[+b.dataset.i];
-      codeEl.focus(); codeEl.select();
-      if (!document.execCommand('insertText', false, c.code)) codeEl.value = c.code;
-      codeEl.setSelectionRange(0, 0); codeEl.scrollTop = 0;
-      store.set('mx-code', codeEl.value);
-      loadedSection = `${comp.title}|${b.dataset.i}`;
-      renderPieceCode();
-    };
-  });
+  $('pieceCodeSel').onchange = () => {
+    const v = $('pieceCodeSel').value;
+    $('pieceCodeSel').value = '';
+    if (!v) return;
+    const code = v === 'ex' ? DEFAULT_CODE : list[+v].code;
+    codeEl.focus(); codeEl.select();
+    if (!document.execCommand('insertText', false, code)) codeEl.value = code;
+    codeEl.setSelectionRange(0, 0); codeEl.scrollTop = 0;
+    store.set('mx-code', codeEl.value);
+  };
 }
 
 // ── Visuals: the Hydra box. The preview runs the code first: if it fails,
@@ -693,6 +696,12 @@ const preview = new Visuals($('hydraPreview'), {
   },
 });
 if (!$('hydraCode').value) $('hydraCode').value = DEFAULT_VISUALS;
+$('hydraPreset').onchange = () => {
+  const k = $('hydraPreset').value;
+  if (k) $('hydraCode').value = k === 'Default' ? DEFAULT_VISUALS : PRESETS[k];
+  $('hydraPreset').value = '';
+  $('hydraCode').focus();
+};
 async function sendVisuals() {
   const code = $('hydraCode').value;
   try { await preview.run(code); $('hydraErr').textContent = ''; }
@@ -715,7 +724,6 @@ function renderVisuals() {
 
 function renderMessage() {
   $('codeInfoCtrl').checked = S.codeInfo !== false;
-  if (document.activeElement !== $('lookSel')) $('lookSel').value = S.look === 'stars' ? 'stars' : 'ring';
 }
 
 let sinkListed = false;
@@ -978,7 +986,6 @@ $('monitorCtrl').onchange = applyLocal;
 $('volCtrl').oninput = () => { const v = +$('volCtrl').value; $('volVal').textContent = v.toFixed(2); if (audioOn) setVolume(v); };
 
 $('codeInfoCtrl').onchange = ev => request({ type: 'codeInfo', on: ev.target.checked });
-$('lookSel').onchange = ev => request({ type: 'look', look: ev.target.value });
 $('dealBtn').onclick = () => request({ type: 'redeal' });
 $('calibBtn').onclick = () => request({ type: 'calib' });
 $('standbyBtn').onclick = () => request({ type: 'standby' });

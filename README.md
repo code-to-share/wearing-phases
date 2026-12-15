@@ -48,7 +48,9 @@ The laptop's **Visuals** box sends Hydra code to the phones (all, or groups like
 
 Hydra's `time` is the shared clock since the visuals began, plus this phone's drift: the score's (ratio and spread) and the live code's (group drift and spread). A phone that runs ahead in the sound runs ahead in the picture.
 
-Each phone also gives the code its own numbers: `phase` and `ref` (its hand and phone 1's, 0–1), `gap` (how far ahead of phone 1, 0–1), `ratio` and `spread` (the score's now), `ahead` (seconds ahead of phone 1 of group A), `level` (how loud its part of the score is), `stime` (seconds into the score), `hit` (1 on each live-coded note it plays, fading) and `cycle` (its Strudel cycle). Use them as functions: `osc(10, 0.1, () => gap * 6).out()`. Hydra uses the phone's graphics chip: phones get warmer and use more battery.
+Each phone also gives the code its own numbers: `phase` and `ref` (its hand and phone 1's, 0–1), `gap` (how far ahead of phone 1, 0–1), `ratio` and `spread` (the score's now), `ahead` (seconds ahead of phone 1 of group A), `level` (how loud its part of the score is), `stime` (seconds into the score), `hit` (1 on each live-coded note it plays, fading), `cycle` (its Strudel cycle), `group` (0 for A, 1 for B…) and `rank` (its number in the group). `phase`, `ref`, `gap` and `ahead` follow the score while it plays, and the live code otherwise. `ratio` and `spread` are the same on every phone, so they show over time rather than between phones. Use them as functions: `osc(10, 0.1, () => gap * 6).out()`. Hydra uses the phone's graphics chip: phones get warmer and use more battery.
+
+The **load** menu above the box has four patterns, *Parangolé 1–4* (in `visuals-presets.js`), each with its own colours for every group. A phone in phase with phone 1 shows the pattern at rest; as it drifts away, parts of the pattern turn, slide or open, and close again when the hands meet. One element of each travels with the phone's hand, so two phones show the same movement, one ahead of the other.
 
 ## Stereo or more channels
 
@@ -155,7 +157,7 @@ The page holds a wake lock, with a muted looping video as a fallback.
 - `score/`: Phase Study's score engine, playback, effects, timeline, pieces, editor and built-in scores; `score/mixed-pieces.js`: the pieces.
 - `tools/`: makes the pieces' material (`make_tempos.mjs`).
 - `conductor.*`: the laptop page. `index.html`, `performer.js`, `phone.css`: the phone.
-- `visuals.js`: Hydra on a canvas, on the shared clock.
+- `visuals.js`: Hydra on a canvas, on the shared clock. `visuals-presets.js`: the Parangolé patterns.
 - `desktop/`: the simulator (Electron), from Phase Study's.
 - `vendor/strudel-web-1.3.0/`: a pinned copy of `@strudel/web`. `vendor/hydra-synth-1.4.0/`: a pinned copy of `hydra-synth`.
 
