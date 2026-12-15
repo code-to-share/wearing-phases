@@ -1,69 +1,115 @@
-# Orbit Ensemble
+# It’s a code phase
 
-Live coding for a room full of phones. You write [Strudel](https://strudel.cc) code on a laptop. Each line goes wherever its `.orbit` says:
+A room full of phones, two ways of making music at once:
 
-| In the code | Plays on |
-|---|---|
-| no `.orbit` | the laptop |
-| `.orbit(1)` | the phones of group A |
-| `.orbit(2)` | the phones of group B |
-| `.orbit("<1 2 3>")` | moves around the room, one group per cycle |
+- **Live code.** [Strudel](https://strudel.cc) code written on one or more laptops. Each line goes wherever its `.orbit` says: no orbit goes to the room speakers, `.orbit(1)` to the phones of group A, `.orbit(2)` to group B…
+- **A score.** A `score.json` of sound files on a timeline, played by the phones and the room speakers. The phones phase against each other like tape loops, after Steve Reich's *It's Gonna Rain*.
 
-It's a companion to [Phase Study](https://github.com/vigliensoni/phase-study). Phones join from a QR code and are dealt into groups. Inside a group they can **drift** apart: phone *k* runs (*k* − 1) × (ratio − 1) faster than phone 1, so the group slowly phases, after Steve Reich's *It's Gonna Rain*.
+The audience's phones are the instruments. They join from a QR code, are dealt into groups, and show a turning circle and, unless the conductor switches it off, the lines of live code reaching them.
 
-```js
-setcps(0.5)
-$: s("bd*2 [~ bd] bd sd")                                   // laptop
-$: note("<c3 eb3 g3 bb2>*4").s("sawtooth").lpf(900).orbit(1) // group A
-$: s("hh*8").gain(0.5).orbit(2)                             // group B
-$: note("c5 [eb5 g5] bb5 g5").s("triangle").orbit("<1 2>")  // A, then B
-```
+It brings together two pieces by Gabriel Vigliensoni, [Orbit Ensemble](https://github.com/vigliensoni/orbit-ensemble) (live code by orbit, drift inside a group, scatter) and [Phase Study](https://github.com/vigliensoni/phase-study) (scores, tape phasing, the editor). It's a code phase adds:
+
+- the score and the live code in the same room, on one clock and one set of groups;
+- spread and tape for the live code, so both layers phase the same way;
+- several performer laptops, each with its own code;
+- room outputs: the score's `room` part and audio-interface channels;
+- Hydra visuals on the phones, drifting with the sound;
+- signing with a key pair, so the audience's link can check messages but not make them.
 
 ## Pages
 
-- `conductor.html`: on the laptop. Holds the code editor, the room's QR code, the groups and drift controls, and the list of performers.
-- `index.html`: the *Performer* page, opened on each phone from the QR code.
+| Page | Who opens it | What it does |
+|---|---|---|
+| `conductor.html` | the **host** laptop | Opens a new room. Plays the room speakers, keeps the shared clock, deals the phones into groups. |
+| `conductor.html` + performer link | other **performer** laptops | The same page, with its own live-code slot. Every change is sent to the host, signed. |
+| `index.html` (from the QR code) | the **audience's phones** | Tap *Join*. Plays its group's part; shows the circle. |
+| `editor.html` | anyone | Phase Study's score editor: write a piece without touching JSON. |
+
+One person can do everything from the host laptop. Several people can each live-code: every performer's code plays at the same time, in its own slot. Or one person runs the score while others code. Share the **performer link** (under the QR code) with the other laptops.
 
 ## Running a session
 
-1. Open `conductor.html` through a tunnel (see below). It shows a room code and a QR code; click the QR code to fill the screen with it.
-2. Performers scan it and tap **Join**.
-3. Set **Groups** to the number of orbits your code uses. The line under the editor lists them, and warns about an orbit with no group.
-4. Press **Calibrate levels** and match the phones' volumes.
-5. Write code and press **Ctrl/⌘ + Enter** (or **Play / update**). The first time, it starts 1.5 s later on every device at once. After that, each change takes effect **on the next cycle**, or **right away** if you pick that option. **Ctrl/⌘ + .** stops.
+1. Serve the folder and open `conductor.html` through a tunnel (see below). It makes a new room and shows its QR code. Click the QR code to fill the screen, or press **Projector** for a view of the room: one dot per phone, a ring per group.
+2. The audience scans it and taps **Join**.
+3. **Live code:** write code, **Ctrl/⌘ + Enter** to play. The first time, everything starts together 1.5 s later; after that changes land on the next cycle (or 2, 4 cycles, or right away). **Ctrl/⌘ + .** stops your slot.
+4. **Score:** pick a piece, or paste a GitHub link to one, then **Start score**. Click the timeline to choose where to start. *Score drift, live* overrides the score's ratio while it plays; **Follow score** gives it back.
+5. **Groups and phasing:** how many groups, and their proportions (`A:3 B:1` puts three times as many phones in A). Each group row has a drift slider, a **tape** switch and **Align**. **Spread** drifts the groups against each other. Click a letter to mute a group.
+6. **Room:** **Calibrate levels**, **Standby** (blacks out the screens), **Re-deal**.
 
-Conductor controls:
+### Drift, spread, tape
 
-- **Groups and drift:** one row per group.
-  - The slider sets the group's drift ratio, and **Glide** sets how many seconds a change takes.
-  - **Align** snaps the group back together on the next cycle.
-  - Click a group's letter to mute it.
-- **In a group:** *every phone plays every note* (a chorus), or *each note goes to one phone* (scatter), which spreads a line across the group.
-- **This laptop:** volume, and **Monitor** to also hear the phones' orbits on the laptop (for rehearsing without phones, or in headphones).
-- **Performers:** each phone's group, clock sync, and the code version it's running, or ✗ with its error. Errors from phones also appear under the editor. **Re-deal**, **Calibrate** and **Standby** work as in Phase Study.
+- **Drift** (per group): phone *k* of a group runs (*k* − 1) × (ratio − 1) faster than phone 1. At 1.01, phone 2 gains a hundredth of a cycle per cycle; with 20 phones the group fans out across the beat.
+- **Spread** (whole room): group B runs (spread − 1) faster than A, C twice that…
+- **Tape**: off, drift changes only *when* notes play. On, a faster phone also plays higher, like a tape machine. Scores always play like tape.
+
+### Visuals (Hydra)
+
+The laptop's **Visuals** box sends Hydra code to the phones (all, or groups like `AB`). **Ctrl+Enter** sends and **Ctrl+.** stops. The code runs first in the laptop's preview, and code that fails there is not sent. Each phone draws it full screen under the ring; tick *visuals only* to hide the ring. Like the Strudel code, it is signed by the performers.
+
+Hydra's `time` is the shared clock since the visuals began, plus this phone's drift: the score's (ratio and spread) and the live code's (group drift and spread). A phone that runs ahead in the sound runs ahead in the picture.
+
+Each phone also gives the code its own numbers: `phase` and `ref` (its hand and phone 1's, 0–1), `gap` (how far ahead of phone 1, 0–1), `ratio` and `spread` (the score's now), `ahead` (seconds ahead of phone 1 of group A), `level` (how loud its part of the score is), `stime` (seconds into the score), `hit` (1 on each live-coded note it plays, fading) and `cycle` (its Strudel cycle). Use them as functions: `osc(10, 0.1, () => gap * 6).out()`. Hydra uses the phone's graphics chip: phones get warmer and use more battery.
+
+## Stereo or more channels
+
+The host laptop plays the room. Choose its output under **Room speakers**: the built-in speakers, or an audio interface (press **Find devices** for the names). With more than two outputs:
+
+- in a score, give an event `"out": "3"` (channel 3), `"3-4"` (a pair), `"left"` or `"right"`;
+- in code, `.channels(3)` or `.channels("3 4")`.
+
+A performer laptop can tick *play the room here* to rehearse in headphones; *also hear the phones' parts* brings in every orbit too.
+
+## The pieces
+
+Two pieces are built in, first in the score menu, followed by a short phasing test. Each has a score and, above the code editor, buttons for its live-code sections: a click puts that section in the editor; **Play** sends it. Set *In a group* to *each note goes to one phone* for the grain sections.
+
+- **for pocket cellos** — 3 groups, 9 min. Cello samples from GAMMA (`assets/cello/`). Every phone of a group plays the same bow stroke, each a little faster and so a little higher, like tape: a unison blooms into a microtonal cluster (*repouso*), tremolo swarms in (*enxame*), rough bowing in wide clusters (*fricção*), and everything glides back into one note (*volta*). The live code cuts the same cellos into grains and throws them across the phones.
+- **for seismographs** — 4 groups, 9 min. A real day of earthquakes (USGS), 24 hours in 7 minutes. Each group of phones is a real seismic station (Montréal, Riachuelo, Borgarfjörður, Davao). Each quake rings in the room when it breaks; seconds later its P wave knocks on the stations it reaches and its S wave rumbles, at the real travel times; stations in the shadow zone hear nothing. The sounds are the scstd synth (`assets/scstd/`); the live code is its vocabulary (*núcleo, placas, magma, falha, manto*) remade in Strudel. Another day: `node tools/make_tempos.mjs day.geojson`.
+
+## Writing a score
+
+Open `editor.html` from the score panel, or write `score.json` by hand. A score sends sounds to groups `"A"`, `"B"`… and to `"room"`:
+
+```json
+{
+  "title": "Mixed demo",
+  "groups": 2,
+  "events": [
+    { "at": "0:00", "groups": "room", "play": "demo/sine-110", "level": 0.35, "fade": 8 },
+    { "at": "0:00", "groups": "A",    "play": "demo/1", "ratio": 1.01, "fade": 5 },
+    { "at": "0:40", "spread": 1.01, "glide": 20 },
+    { "at": "1:40", "stop": "all", "fade": 15 }
+  ],
+  "end": "2:00"
+}
+```
+
+One thing only It’s a code phase reads:
+
+- `"code": [{ "name": "I", "code": "…" }]` on the score: live-code sections, offered as buttons above the conductor's editor.
+
+Built-in scores are in `score/scores.js` and `score/mixed-pieces.js`, with their sounds in `assets/`. A piece of your own is a public GitHub folder with `score.json` and its sounds; paste its link into the score panel.
 
 ## How it works
 
-The conductor never streams notes. It sends one signed message holding the code, the cycle it takes effect on, the tempo, the groups and their drift. Every device:
+Laptops never stream notes. The host publishes one signed **state**: the code of every slot and the cycle it starts on, the tempo, the score and its start time, the groups, drift and spread. Every phone:
 
-1. evaluates the same code with Strudel;
-2. works out the current cycle from the shared clock, which phones estimate NTP-style over the broker, as in Phase Study;
-3. asks the pattern for the notes in the next 300 ms;
-4. keeps the ones for its own orbit;
-5. plays them through Strudel's audio engine, at the exact audio-clock time when that moment is heard.
+1. keeps a **shared clock** with the host, NTP-style over the broker (median of the fastest round trips);
+2. evaluates the same code with Strudel and asks it for the next 300 ms of notes, keeping its own orbit;
+3. schedules the score's sounds for its group, with its own playback rate;
+4. plays everything at the exact audio-clock time it should be heard.
 
-A network hiccup doesn't interrupt the music. Phones that join late or reload start exactly in place. Because Strudel's randomness (`rand`, `degrade`, `sometimes`…) is seeded by the cycle, every phone in a group plays the same notes. Plain `Math.random()` in your code would make them disagree.
-
-The files:
-
-- `engine.js`: the shared clock, the drift and the scheduler.
-- `net.js`: the broker, signing and groups.
-- `conductor.js`, `performer.js`: the two pages.
-- `vendor/strudel-web-1.3.0/`: a pinned copy of `@strudel/web` (AGPL-3.0).
+So a network hiccup doesn't interrupt the music, and a phone that joins late starts in place. Strudel's randomness is seeded by the cycle, so the phones of a group agree.
 
 ### Security
 
-Phones run the code they receive, and the default broker is public. So every message is signed with a room key that's only in the link's `#k=…` part. Browsers never send that part to a server, so only someone with the QR code can make the phones play. Keep the conductor's URL private, since it holds the key. Signing needs https (or `localhost`), which the tunnel provides.
+Phones run what they receive, and the default broker is public. So:
+
+- The host laptop makes a key pair for each room. The **private** key is only in the host's and performers' links (`#sk=…`); the phones' QR link holds only the **public** key (`#pk=…`). A phone can check a message but can't make one, so someone with the QR code can't take over the room. (Orbit Ensemble signs with one shared key; here the QR code holds only the public half.)
+- Every message carries a sequence number and a time: phones refuse old or replayed ones.
+- The part after `#` is never sent to a server. Keep the performer link private.
+
+Signing needs https (or `localhost`), which the tunnel provides.
 
 ## Running it from your own computer
 
@@ -77,24 +123,37 @@ npm install
 Then, in two terminals from this folder:
 
 ```bash
-npx http-server -p 8001 -c-1                     # serve the site, no caching (8000 is Phase Study's)
-cloudflared tunnel --url http://localhost:8001   # prints https://<random>.trycloudflare.com
+npm start                                         # serves the site on http://localhost:8001
+cloudflared tunnel --url http://localhost:8001    # prints https://<random>.trycloudflare.com
 ```
 
-Open `https://<random>.trycloudflare.com/conductor.html`. Use the tunnel's address, not `localhost`, because the QR code points at the page's own address.
+Open `https://<random>.trycloudflare.com/conductor.html`. Use the tunnel address, not `localhost`: the QR code points at the page's own address.
 
-Sounds: the [Dirt-Samples](https://github.com/tidalcycles/Dirt-Samples) set (`bd`, `sd`, `hh`, `cp`…) and Strudel's synths (`sine`, `sawtooth`, `square`, `triangle`) are ready to use. `samples('github:user/repo')` in the code loads more, on every device. Each phone downloads the samples it plays; on a crowded network, prefer a few small ones.
+Sounds for code: the [Dirt-Samples](https://github.com/tidalcycles/Dirt-Samples) set (`bd`, `sd`, `hh`, `cp`…) and Strudel's synths (`sine`, `sawtooth`, `square`, `triangle`). `samples('github:user/repo')` loads more, on every device.
 
 ## Before a performance
 
-Phone setup is the same as for Phase Study:
-
-- Screens must never lock: Auto-Lock *Never* or the longest screen timeout, Low Power Mode and battery saver off.
-- Turn on Do Not Disturb, turn the volume up, and switch the silent switch off. No Bluetooth speakers.
+- Screens must never lock: Auto-Lock *Never*, Low Power Mode and battery saver off.
+- Do Not Disturb on, volume up, silent switch off. No Bluetooth speakers.
 - For shows, use Guided Access (iPhone) or app pinning (Android).
 
 The page holds a wake lock, with a muted looping video as a fallback.
 
-## Licence
+## Files
 
-AGPL-3.0-or-later (see `LICENSE`), because Orbit Ensemble includes Strudel, which is AGPL.
+- `net.js`: the broker, keys and signing, the clock, the groups.
+- `engine.js`: Strudel, drift and spread, the live-code scheduler.
+- `scoreplay.js`: plays a score on a phone or in the room.
+- `score/`: Phase Study's score engine, playback, effects, timeline, pieces, editor and built-in scores; `score/mixed-pieces.js`: the pieces.
+- `tools/`: makes the pieces' material (`make_tempos.mjs`).
+- `conductor.*`: the laptop page. `index.html`, `performer.js`, `phone.css`: the phone.
+- `visuals.js`: Hydra on a canvas, on the shared clock.
+- `vendor/strudel-web-1.3.0/`: a pinned copy of `@strudel/web`. `vendor/hydra-synth-1.4.0/`: a pinned copy of `hydra-synth`.
+
+## Credits and licence
+
+- It's a code phase: Uandha Fernandes Barbosa, built on Gabriel Vigliensoni's Orbit Ensemble and Phase Study.
+- Pieces and their sounds: the cello samples are from GAMMA; the synth sounds are rendered from the scstd synth; the earthquakes are USGS data (public domain); travel-time tables from IASP91.
+- Orbit Ensemble and Phase Study: Gabriel Vigliensoni. Phase Study's code is MIT (`score/LICENSE-phase-study.md`); the demo sounds in `assets/demo/` are from Phase Study.
+- Hydra (hydra-synth) by Olivia Jack, AGPL-3.0.
+- Strudel is AGPL-3.0, so this project is **AGPL-3.0-or-later** (see `LICENSE`).

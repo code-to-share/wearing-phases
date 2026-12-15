@@ -1,0 +1,64 @@
+/* It’s a code phase — laptop page, on top of style.css */
+
+.keyerr { padding: 0 16px; max-width: 1280px; margin: 0.6rem auto 0; }
+
+.me-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin-bottom: 0.5rem; }
+.name-ctrl, .weights-ctrl, .from-ctrl, .link-ctrl, .msg-ctrl, .copy-row input {
+  font: inherit; font-size: 0.75rem; background: var(--well); color: var(--fg);
+  border: 1px solid var(--dim); padding: 0.35rem 0.5rem;
+}
+.name-ctrl { width: 10rem; }
+.weights-ctrl { width: 8rem; }
+.from-ctrl { width: 4.5rem; }
+.link-ctrl { flex: 1; min-width: 12rem; }
+.msg-ctrl { width: 100%; box-sizing: border-box; resize: vertical; }
+
+.slots { margin-top: 0.8rem; display: grid; gap: 0.3rem; }
+.slot { display: flex; gap: 0.8rem; align-items: center; font-size: 0.72rem; color: var(--mid); }
+.slot b { color: var(--fg); font-weight: 400; }
+.slot .btn { width: auto; margin: 0; }
+
+canvas.timeline { width: 100%; height: 200px; display: block; background: var(--well); border: 1px solid var(--dim); cursor: crosshair; }
+.score-bar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin-top: 0.6rem; }
+.score-bar .btn { width: auto; margin: 0; }
+.score-sel { max-width: 16rem; }
+
+.grow .tape { font-size: 0.65rem; color: var(--mid); display: inline-flex; gap: 0.3rem; align-items: center; letter-spacing: 0.08em; }
+.spread-row { margin-top: 0.6rem; }
+
+.perf-link { margin-top: 1rem; font-size: 0.75rem; }
+.perf-link summary { cursor: pointer; color: var(--mid); letter-spacing: 0.08em; }
+.copy-row { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+.copy-row input { flex: 1; min-width: 0; }
+.copy-row .btn { width: auto; margin: 0; }
+
+.perf-list { display: grid; gap: 0.25rem; font-size: 0.72rem; }
+.perf-list .me { color: var(--accent); }
+.perf-list .gone { color: var(--mid); opacity: 0.6; }
+
+/* Projector */
+.proj { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #e8e4d9; }
+.proj::backdrop { background: #000; }
+.proj[open] { display: block; }
+.proj canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.proj-qr { position: absolute; right: 24px; bottom: 24px; width: 120px; height: 120px; background: #fff; padding: 4px; }
+.proj-qr svg { width: 100%; height: 100%; display: block; }
+.proj-info { position: absolute; left: 24px; bottom: 24px; font-size: 0.8rem; letter-spacing: 0.2em; color: #777; }
+
+/* The selected piece's code sections: click one to put it in the editor */
+.piece-code { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.4rem 0 0.6rem; font-size: 0.72rem; color: var(--mid); }
+.piece-code:empty { display: none; }
+.piece-code .btn { width: auto; margin: 0; padding: 0.3rem 0.7rem; text-transform: none; letter-spacing: 0.04em; }
+.piece-code .btn.loaded { border-color: var(--accent); color: var(--accent); }
+
+.words-lbl { display: block; margin-top: 0.6rem; }
+.look-sel { width: auto; display: inline-block; margin-left: 0.4rem; padding: 0.2rem 0.4rem; }
+
+/* Visuals (Hydra) */
+.hydra-code { font-family: 'Space Mono', ui-monospace, monospace; font-size: 0.78rem; line-height: 1.45; }
+.hydra-preview { display: block; width: 100%; aspect-ratio: 3 / 4; max-height: 280px; margin-top: 0.6rem; background: #000; border: 1px solid #222; }
+.hydra-err { color: #ff6a3d; white-space: pre-wrap; }
+.hydra-vars summary { cursor: pointer; }
+.hydra-vars dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.8rem; margin: 0.5rem 0; }
+.hydra-vars dt { color: #e8e4d9; } .hydra-vars dd { margin: 0; }
+.hydra-vars pre { font-size: 0.72rem; background: #111; padding: 0.5rem; margin: 0.4rem 0; white-space: pre-wrap; }

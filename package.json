@@ -1,10 +1,10 @@
 {
-  "name": "orbit-ensemble",
+  "name": "its-a-code-phase",
   "private": true,
   "license": "AGPL-3.0-or-later",
-  "description": "Strudel live coding routed by orbit to groups of phones",
+  "description": "Strudel live coding and Phase Study scores, played by the audience's phones",
   "scripts": {
-    "serve": "http-server -p 8000 -c-1"
+    "start": "http-server -p 8001 -c-1"
   },
   "devDependencies": {
     "http-server": "^14.1.1"

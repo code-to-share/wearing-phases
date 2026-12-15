@@ -3,51 +3,105 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orbit Ensemble</title>
+<title>It’s a code phase</title>
 <script>
   try { if (localStorage.getItem('theme') !== 'light') document.documentElement.dataset.theme = 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22none%22 stroke=%22%23c8ff00%22 stroke-width=%222%22/%3E%3Ccircle cx=%2214%22 cy=%228%22 r=%222%22 fill=%22%23c8ff00%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="conductor.css">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.0/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js"></script>
 <script src="net.js"></script>
+<script src="score/score-engine.js"></script>
+<script src="score/scores.js"></script>
+<script src="score/tempos-de-chegada.js"></script>
+<script src="score/mixed-pieces.js"></script>
+<script src="score/effects.js"></script>
+<script src="score/playback.js"></script>
+<script src="score/timeline.js"></script>
+<script src="score/pieces.js"></script>
 </head>
 <body>
 
 <header>
-  <div class="title-block"><h1>Orbit Ensemble</h1></div>
+  <div class="title-block"><h1>It’s a code phase</h1></div>
   <div class="meta">
+    <span class="pill" id="roleTxt">…</span>
     <span class="pill" id="audioTxt">AUDIO OFF</span>
     <span class="pill" id="netTxt">CONNECTING…</span>
+    <button class="theme-btn" id="projBtn" title="The room as a constellation, for a projector">✦ Projector</button>
     <button class="theme-btn" id="themeBtn">◐</button>
   </div>
 </header>
+
+<div class="keyerr err" id="keyErr"></div>
 
 <div class="wrap">
   <div class="cond-grid">
 
     <div class="cond-main">
+
+      <!-- ── LIVE CODE ─────────────────────────────────────────────────── -->
       <section>
-        <div class="ctrl-title">Code · <span class="hint">Ctrl/⌘ + Enter plays · Ctrl/⌘ + . stops · no <code>.orbit</code> = this laptop · <code>.orbit(n)</code> = group n</span></div>
+        <div class="ctrl-title">Live code · <span class="hint">Ctrl/⌘ + Enter plays · Ctrl/⌘ + . stops yours · no <code>.orbit</code> = room speakers · <code>.orbit(n)</code> = group n · <code>.channels(3)</code> = room channel 3</span></div>
+        <div class="me-row">
+          <label class="hint">Your name <input type="text" id="nameCtrl" class="name-ctrl" maxlength="24"></label>
+          <span class="hint" id="slotTxt"></span>
+        </div>
+        <div class="piece-code" id="pieceCode"></div>
         <textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <div class="code-bar">
           <button class="btn btn-play" id="evalBtn">▶ &nbsp;Play / update</button>
-          <button class="btn btn-reset" id="stopBtn">◼ &nbsp;Stop</button>
+          <button class="btn btn-reset" id="stopBtn">◼ &nbsp;Stop mine</button>
           <select id="quantSel" title="When a change takes effect">
             <option value="cycle">on the next cycle</option>
+            <option value="2">on the next 2-cycle bar</option>
+            <option value="4">on the next 4-cycle bar</option>
             <option value="now">right away</option>
           </select>
-          <span class="status" id="statusTxt">STOPPED</span>
+          <span class="status" id="codeStatus">STOPPED</span>
         </div>
         <div class="orbit-line" id="orbitTxt"></div>
         <div class="err" id="errTxt"></div>
+        <div class="slots" id="slotsList"></div>
       </section>
 
+      <!-- ── SCORE ─────────────────────────────────────────────────────── -->
       <section>
-        <div class="ctrl-title">Groups and drift</div>
+        <div class="ctrl-title">Score · <span class="hint">sound files on a timeline, phasing like tape · click to choose where to start · click a group's letter to mute it</span></div>
+        <canvas id="timeline" class="timeline"></canvas>
+        <div class="err" id="scoreErr"></div>
+        <div class="hint" id="scoreCredit"></div>
+        <div class="score-bar">
+          <select id="scoreSel" class="score-sel"></select>
+          <input type="url" id="linkCtrl" class="link-ctrl" placeholder="…or paste a GitHub link to a piece">
+          <button class="btn btn-reset btn-small" id="linkBtn">Load</button>
+        </div>
+        <p class="hint" id="linkStatus">A public folder with <code>score.json</code> and its sounds. <a id="editLink" target="_blank" rel="noopener">Open in the score editor →</a></p>
+        <div class="score-bar">
+          <button class="btn btn-play" id="scoreBtn">▶ &nbsp;Start score</button>
+          <label class="hint">from <input type="text" id="fromCtrl" class="from-ctrl" value="0:00" inputmode="numeric"></label>
+          <span class="status" id="scoreStatus">STOPPED</span>
+        </div>
+        <div class="score-bar">
+          <div class="ctrl-row" style="flex:1; min-width:14rem">
+            <div class="ctrl-hd"><span class="cn">Score drift, live</span><span class="cv" id="ratioVal">score</span></div>
+            <input type="range" class="r2" id="ratioCtrl" min="1.0" max="1.03" step="0.0001" value="1">
+          </div>
+          <button class="btn btn-reset btn-small" id="followBtn" disabled>⇠ Follow score</button>
+        </div>
+      </section>
+
+      <!-- ── GROUPS AND PHASING ────────────────────────────────────────── -->
+      <section>
+        <div class="ctrl-title">Groups and phasing</div>
         <div class="opts" style="margin:0 0 0.6rem">
           <label>Groups <input type="number" id="groupsCtrl" min="1" max="8" value="2"></label>
+          <label title="How the phones are shared between groups">Weights <input type="text" id="weightsCtrl" class="weights-ctrl" placeholder="A:1 B:1"></label>
+          <label><input type="checkbox" id="keepCtrl" checked> keep proportions as people come and go</label>
+        </div>
+        <div class="opts" style="margin:0 0 0.8rem">
           <label>In a group
             <select id="modeSel">
               <option value="all">every phone plays every note</option>
@@ -57,19 +111,31 @@
           <label>Glide <input type="number" id="glideCtrl" min="0" max="120" step="1" value="4"> s</label>
         </div>
         <div class="groups" id="groupRows"></div>
-        <div class="opts">
-          <button class="btn btn-reset btn-small" id="alignAllBtn">⇤ &nbsp;Align all</button>
-          <span class="hint">Drift: phone <i>k</i> of a group runs (<i>k</i> − 1) × (ratio − 1) faster than phone 1, so the group slowly phases. <b>Align</b> snaps it back together on the next cycle. Click a letter to mute its group.</span>
+        <div class="grow spread-row">
+          <span class="letter">⇆</span>
+          <div class="ctrl-row">
+            <div class="ctrl-hd"><span class="cn">spread · groups drift against each other (live code)</span><span class="cv" id="spreadVal">1.0000</span></div>
+            <input type="range" class="r2" id="spreadCtrl" min="1" max="1.03" step="0.0001" value="1">
+          </div>
+          <div class="gbtns"><button class="btn btn-reset btn-small" id="alignAllBtn">⇤ Align all</button></div>
         </div>
+        <p class="hint">Drift: phone <i>k</i> of a group runs (<i>k</i> − 1) × (ratio − 1) faster than phone 1. Spread: group B runs (spread − 1) faster than A, C twice that. <b>Tape</b>: faster also means higher, like a tape machine. <b>Align</b> brings everyone back together on the next cycle. Click a letter to mute its group.</p>
       </section>
 
+      <!-- ── ROOM OUTPUT ───────────────────────────────────────────────── -->
       <section>
-        <div class="ctrl-title">This laptop</div>
+        <div class="ctrl-title">Room speakers · <span class="hint" id="outHint"></span></div>
         <div class="opts" style="margin:0">
-          <label><input type="checkbox" id="monitorCtrl"> Monitor the phones' orbits here too (headphones / rehearsal)</label>
+          <label>Output <select id="sinkSel"><option value="">this computer's default</option></select></label>
+          <button class="btn btn-reset btn-small" id="sinkFindBtn">Find devices</button>
+          <span class="hint" id="chanTxt"></span>
+        </div>
+        <div class="opts">
+          <label id="playRoomLbl"><input type="checkbox" id="playRoomCtrl"> play the room here</label>
+          <label><input type="checkbox" id="monitorCtrl"> also hear the phones' parts here (headphones / rehearsal)</label>
         </div>
         <div class="ctrl-row" style="margin-top:0.8rem; max-width:22rem">
-          <div class="ctrl-hd"><span class="cn">Laptop volume</span><span class="cv" id="volVal">0.80</span></div>
+          <div class="ctrl-hd"><span class="cn">Volume here</span><span class="cv" id="volVal">0.80</span></div>
           <input type="range" id="volCtrl" min="0" max="1" step="0.01" value="0.8">
         </div>
       </section>
@@ -83,14 +149,69 @@
           <div>
             <div class="label">Room</div>
             <div class="room-code" id="roomTxt">—</div>
-            <p class="hint" style="margin:0.6rem 0 0.3rem">Scan and tap Join. Click the code to enlarge it.</p>
+            <p class="hint" style="margin:0.6rem 0 0.3rem">The audience scans this and taps Join. Their link can only listen.</p>
             <a class="join-link" id="joinLink" target="_blank" rel="noopener"></a>
           </div>
         </div>
+        <details class="perf-link">
+          <summary>Performer link (for other laptops)</summary>
+          <p class="hint">Anyone with this link can <b>control</b> the room. Send it only to performers.</p>
+          <div class="copy-row"><input type="text" id="perfLink" readonly><button class="btn btn-reset btn-small" id="copyPerfBtn">Copy</button></div>
+        </details>
       </section>
 
       <section>
-        <div class="ctrl-title">Performers · <span id="countTxt">0</span></div>
+        <div class="ctrl-title">Phone screen</div>
+        <label class="hint words-lbl">Phone screen <select id="lookSel" class="score-sel look-sel">
+          <option value="ring">the ring (as in Phase Study)</option>
+          <option value="stars">stars and sparks</option>
+        </select></label>
+        <label class="hint words-lbl"><input type="checkbox" id="codeInfoCtrl" checked> show on the phones which lines of live code reach them (for rehearsing and understanding)</label>
+      </section>
+
+      <!-- ── VISUALS ───────────────────────────────────────────────────── -->
+      <section>
+        <div class="ctrl-title">Visuals · Hydra on the phones</div>
+        <textarea id="hydraCode" class="msg-ctrl hydra-code" rows="7" spellcheck="false" autocomplete="off"></textarea>
+        <div class="opts" style="margin-top:0.5rem">
+          <label>to <input type="text" id="hydraGroups" class="weights-ctrl" value="all" title="all, or group letters: AB"></label>
+          <label><input type="checkbox" id="hydraBare"> visuals only (hide the ring)</label>
+        </div>
+        <div class="opts" style="margin-top:0.4rem">
+          <button class="btn btn-reset btn-small" id="hydraSendBtn">▶ Send · Ctrl+Enter</button>
+          <button class="btn btn-reset btn-small" id="hydraStopBtn">■ Stop · Ctrl+.</button>
+        </div>
+        <canvas id="hydraPreview" class="hydra-preview"></canvas>
+        <div class="hint" id="hydraNow"></div>
+        <div class="hint hydra-err" id="hydraErr"></div>
+        <p class="hint">Hydra's <code>time</code> is the shared clock: every phone shows the same moment, and a phone that drifts in the sound (the score's ratio and spread, the live code's drift and spread) drifts in the picture by the same amount.</p>
+        <details class="hint hydra-vars"><summary>Each phone's own numbers, to use in the code: <code>() =&gt; gap</code></summary>
+          <dl>
+            <dt>phase</dt><dd>this phone's hand on the ring, 0–1</dd>
+            <dt>ref</dt><dd>phone 1's hand (the grey one), 0–1</dd>
+            <dt>gap</dt><dd>how far ahead of phone 1, 0–1 around the ring</dd>
+            <dt>ratio · spread</dt><dd>the score's drift now (1 = none)</dd>
+            <dt>ahead</dt><dd>seconds ahead of phone 1 of group A, in the score</dd>
+            <dt>level</dt><dd>how loud this phone's part of the score is, 0–1</dd>
+            <dt>stime</dt><dd>seconds into the score</dd>
+            <dt>hit</dt><dd>1 on each live-coded note this phone plays, fading</dd>
+            <dt>cycle</dt><dd>this phone's Strudel cycle, with its drift</dd>
+          </dl>
+          <pre>osc(10, 0.1, () =&gt; gap * 6)
+  .kaleid(4).rotate(() =&gt; phase * 6.28)
+  .brightness(() =&gt; level * 0.4 - 0.2).out()</pre>
+          <pre>shape(4, () =&gt; 0.2 + hit * 0.4, 0.02)
+  .repeat(3, 3).color(1, () =&gt; gap, 0.4).out()</pre>
+        </details>
+      </section>
+
+      <section>
+        <div class="ctrl-title">Performers · <span id="perfCount">0</span></div>
+        <div id="perfList" class="perf-list"></div>
+      </section>
+
+      <section>
+        <div class="ctrl-title">Phones · <span id="countTxt">0</span> <span id="groupCounts" class="hint" style="float:right"></span></div>
         <table class="roster">
           <thead><tr><th>Group</th><th>Phone</th><th>RTT</th><th>Sync</th><th>Code</th><th></th></tr></thead>
           <tbody id="rosterBody"></tbody>
@@ -99,10 +220,8 @@
         <button class="btn btn-reset" id="calibBtn">♪ &nbsp;Calibrate levels</button>
         <button class="btn btn-reset" id="standbyBtn">◻ &nbsp;Standby: off</button>
         <p class="hint" style="margin-top:0.5rem">
-          <strong>Re-deal</strong> evens out the groups after phones leave.
-          <strong>Calibrate</strong> plays each phone in turn, so you can match their volumes.
-          <strong>Standby</strong> blacks out the phones.
-          <em>Asleep</em> phones have locked: go and wake them.</p>
+          <strong>Re-deal</strong> evens out the groups. <strong>Calibrate</strong> plays each phone in turn, to match their volumes.
+          <strong>Standby</strong> darkens the phones. <em>Asleep</em> phones have locked.</p>
       </section>
     </div>
 
@@ -113,6 +232,13 @@
   <div class="qr-big" id="qrBig"></div>
   <div class="qr-big-join">Scan and tap Join</div>
   <div class="qr-big-count" id="qrBigCount"></div>
+</dialog>
+
+<!-- Projector: the room as a constellation -->
+<dialog class="proj" id="proj" aria-label="Projector view">
+  <canvas id="projCanvas"></canvas>
+  <div class="proj-qr" id="projQr"></div>
+  <div class="proj-info" id="projInfo"></div>
 </dialog>
 
 <script type="module" src="conductor.js"></script>
