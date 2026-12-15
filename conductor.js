@@ -1000,3 +1000,21 @@ initEngine({ ctx: ownCtx }).then(() => { $('audioTxt').textContent = 'AUDIO OFF 
 
 // For tests from the console
 window.mx = { get S() { return S; }, player, scorePlayer, request, get isHost() { return isHost; }, clock, me, phoneURL, performerURL, playCode, roster };
+
+// For the desktop simulator (desktop/): what it needs from the conductor page
+window.__conductor = {
+  room, phoneURL, broker: BROKER_URL,
+  get isHost() { return isHost; },
+  connected: () => !!client.connected,
+  net: () => $('netTxt').textContent,
+  roster: () => awakeIds().length,
+  playing: () => !!S.score.playing,
+  epoch: () => S.score.epoch,
+  title: () => comp.title,
+  toggleScore: () => $('scoreBtn').click(),
+  selectScore: title => {
+    const i = SCORES.findIndex(s => s.title === title);
+    if (i >= 0) request({ type: 'scoreSelect', idx: i });
+    return i;
+  },
+};

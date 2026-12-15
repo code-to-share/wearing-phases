@@ -497,7 +497,16 @@ function renderClassic(a) {
   $('classicStatus').textContent = $('statusTxt').textContent;
   $('classicCredit').textContent = (S && S.score && S.score.playing && S.score.score && S.score.score.credit) || '';
 
-  const hands = [], col = a ? groupColor(a[0]) : themeColor('--mid');
+  const col = a ? groupColor(a[0]) : themeColor('--mid');
+  const { hands, now } = classicHands(a);
+  if ($('classicNow').textContent !== now) $('classicNow').textContent = now;
+  drawClassicRing($('classicRing'), hands);
+  renderCodeIn(col);
+}
+
+// The ring's hands and the "now" line, for this phone's assignment `a`
+function classicHands(a) {
+  const S = state, hands = [], col = a ? groupColor(a[0]) : themeColor('--mid');
   let now = '';
   const n = score.now();
   const C = S && S.code, t = sharedNow();
@@ -511,9 +520,7 @@ function renderClassic(a) {
     hands.push({ pos: first % 1, color: themeColor('--mid'), width: 2 });
     if (a[1] !== 1) hands.unshift({ pos: mine % 1, color: col, width: 4 }); else hands[0] = { ...hands[0], color: col, width: 4 };
   } else if (n.st !== null && n.st < 0) now = `starts in ${Math.ceil(-n.st)} s`;
-  if ($('classicNow').textContent !== now) $('classicNow').textContent = now;
-  drawClassicRing($('classicRing'), hands);
-  renderCodeIn(col);
+  return { hands, now };
 }
 
 // ── The live code reaching this phone ─────────────────────────────────────────
@@ -690,6 +697,29 @@ if (!room || !verifyKey) {
 }
 requestAnimationFrame(renderLoop);
 initEngine(); // load Strudel and the default sounds while people read the screen
+
+// For the desktop simulator (desktop/): what it needs from a phone page
+window.__phone = {
+  get joined() { return joined; },
+  join,
+  myId,
+  ctx: () => audioContext(),
+  master: () => masterNode(),
+  flash: pinged,
+  status() {
+    const S = state, a = myAssign(S), { hands, now } = classicHands(a);
+    return {
+      status: $('statusTxt').textContent, now,
+      label: a ? a[0] + a[1] : '·', group: a ? a[0] : null,
+      color: a ? groupColor(a[0]) : '',
+      groupMuted: !!(S && a && (S.muted || []).includes(a[0])),
+      hands: hands.map(h => ({ pos: h.pos, color: h.color, width: h.width })),
+      connected: !!(client && client.connected), synced: clock.synced,
+      jitter: clock.jitter, rtt: clock.minRtt,
+      flash: document.body.classList.contains('pinged'),
+    };
+  },
+};
 
 // For tests and debugging from the console
 window.mx = {

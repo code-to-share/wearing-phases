@@ -131,6 +131,14 @@ Open `https://<random>.trycloudflare.com/conductor.html`. Use the tunnel address
 
 Sounds for code: the [Dirt-Samples](https://github.com/tidalcycles/Dirt-Samples) set (`bd`, `sd`, `hh`, `cp`…) and Strudel's synths (`sine`, `sawtooth`, `square`, `triangle`). `samples('github:user/repo')` loads more, on every device.
 
+## Rehearsing without phones: the simulator
+
+`desktop/` is a desktop app (from Phase Study's simulator) with the conductor and a grid of simulated phones in one window. Each joins the room like a real phone, plays its group's part with its own drift, and can go to its own speaker or channel of an audio interface, with solo and mute. Real phones can join the same room. See [desktop/README.md](desktop/README.md):
+
+```bash
+cd desktop && npm install && npm start     # then paste http://localhost:8001 (or the tunnel link) and press Load
+```
+
 ## Before a performance
 
 - Screens must never lock: Auto-Lock *Never*, Low Power Mode and battery saver off.
@@ -148,12 +156,13 @@ The page holds a wake lock, with a muted looping video as a fallback.
 - `tools/`: makes the pieces' material (`make_tempos.mjs`).
 - `conductor.*`: the laptop page. `index.html`, `performer.js`, `phone.css`: the phone.
 - `visuals.js`: Hydra on a canvas, on the shared clock.
+- `desktop/`: the simulator (Electron), from Phase Study's.
 - `vendor/strudel-web-1.3.0/`: a pinned copy of `@strudel/web`. `vendor/hydra-synth-1.4.0/`: a pinned copy of `hydra-synth`.
 
 ## Credits and licence
 
 - It's a code phase: Uandha Fernandes Barbosa, built on Gabriel Vigliensoni's Orbit Ensemble and Phase Study.
 - Pieces and their sounds: the cello samples are from GAMMA; the synth sounds are rendered from the scstd synth; the earthquakes are USGS data (public domain); travel-time tables from IASP91.
-- Orbit Ensemble and Phase Study: Gabriel Vigliensoni. Phase Study's code is MIT (`score/LICENSE-phase-study.md`); the demo sounds in `assets/demo/` are from Phase Study.
+- Orbit Ensemble and Phase Study: Gabriel Vigliensoni. Phase Study's code is MIT (`score/LICENSE-phase-study.md`), including the simulator in `desktop/`; the demo sounds in `assets/demo/` are from Phase Study.
 - Hydra (hydra-synth) by Olivia Jack, AGPL-3.0.
 - Strudel is AGPL-3.0, so this project is **AGPL-3.0-or-later** (see `LICENSE`).

@@ -1,0 +1,42 @@
+{
+  "name": "its-a-code-phase-simulator",
+  "productName": "It's a code phase Simulator",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Runs the conductor and many simulated phones in one desktop app, loaded from your server link, each phone on its own speaker or channel. Ported from Phase Study's simulator.",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "smoke": "node scripts/start.js --smoke",
+    "dist": "electron-builder",
+    "dist:dir": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "io.github.its-a-code-phase.simulator",
+    "files": [
+      "*.js",
+      "inject/**",
+      "panel/**",
+      "package.json"
+    ],
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.music",
+      "identity": null,
+      "artifactName": "Its-a-Code-Phase-Simulator-${version}-mac.${ext}"
+    },
+    "win": {
+      "target": "portable",
+      "artifactName": "Its-a-Code-Phase-Simulator-${version}-win-x64.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Audio"
+    }
+  }
+}
