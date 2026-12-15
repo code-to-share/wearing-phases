@@ -159,10 +159,9 @@ class Clock {
 }
 
 // ── Groups ────────────────────────────────────────────────────────────────────
-// Phones are in groups A, B, C… (up to 8). A group can have a weight: "A:75
-// B:25" keeps three quarters of the phones in A however many join. Every
-// phone also has a rank inside its group (1, 2, 3…): drift makes rank k run
-// (k − 1) × (ratio − 1) faster than rank 1.
+// Phones are in groups A, B, C… (up to 8). Every phone also has a rank inside
+// its group (1, 2, 3…): drift makes rank k run (k − 1) × (ratio − 1) faster
+// than rank 1.
 const LETTERS = 'ABCDEFGH';
 const MAX_GROUPS = 8;
 const groupLetters = n => LETTERS.slice(0, Math.max(1, Math.min(MAX_GROUPS, n))).split('');
@@ -180,95 +179,8 @@ function groupColor(g) {
   return `hsl(${hues[i % hues.length]} 70% 55%)`;
 }
 
-// "A:75 B:25", "3 1", "75/25" → [75, 25]; null when it can't be read
-function parseWeights(text, n) {
-  const parts = String(text || '').trim().split(/[\s,/]+/).filter(Boolean);
-  if (!parts.length) return Array(n).fill(1);
-  const out = Array(n).fill(0);
-  let next = 0;
-  for (const p of parts) {
-    const m = p.match(/^(?:([A-Ha-h]):)?(\d+(?:\.\d+)?)$/);
-    if (!m) return null;
-    const k = m[1] ? LETTERS.indexOf(m[1].toUpperCase()) : next++;
-    if (k < 0 || k >= n) return null;
-    out[k] = +m[2];
-  }
-  return out.some(v => v > 0) ? out : null; // a group left out gets no phones
-}
-const formatWeights = w => w.map((v, i) => `${LETTERS[i]}:${+v.toFixed(2)}`).join(' ');
-
-// How many phones each group should have, out of n (largest remainder)
-function groupTargets(n, weights) {
-  const total = weights.reduce((s, w) => s + w, 0) || 1;
-  const exact = weights.map(w => (n * w) / total);
-  const counts = exact.map(Math.floor);
-  let left = n - counts.reduce((s, c) => s + c, 0);
-  const order = exact.map((x, i) => [x - Math.floor(x), i]).sort((p, q) => q[0] - p[0] || p[1] - q[1]);
-  for (let k = 0; left > 0; k++, left--) counts[order[k % order.length][1]]++;
-  return counts;
-}
-
-// assign: id → [group, rank]. `ids` are the phones to consider, oldest first.
-const lowestFreeRank = (assign, g, except) => {
-  const used = new Set(Object.entries(assign).filter(([id, a]) => a && a[0] === g && id !== except).map(([, a]) => a[1]));
-  let r = 1; while (used.has(r)) r++;
-  return r;
-};
-
-// A phone that just arrived: into the group furthest below its share, at the
-// lowest free rank (so gaps left by phones that went away are filled first).
-// Ranks of phones still in the roster but asleep are kept for them.
-function dealNew(assign, id, awakeIds, groups, weights) {
-  const letters = groupLetters(groups);
-  const others = awakeIds.filter(x => x !== id && assign[x]);
-  const have = letters.map(g => others.filter(x => assign[x][0] === g).length);
-  const want = groupTargets(others.length + 1, weights);
-  let best = 0;
-  letters.forEach((g, i) => { if (want[i] - have[i] > want[best] - have[best]) best = i; });
-  const g = letters[best];
-  assign[id] = [g, lowestFreeRank(assign, g, id)];
-}
-
-// Re-deal: reach the target split moving as few phones as possible (the
-// earliest-joined stay where they are), then number each group 1, 2, 3…
-// keeping the order phones already had.
-function redeal(assign, awakeIds, groups, weights) {
-  const letters = groupLetters(groups);
-  const want = groupTargets(awakeIds.length, weights);
-  const members = Object.fromEntries(letters.map(g => [g, []]));
-  const pool = [];
-  for (const id of awakeIds) {
-    const a = assign[id];
-    if (a && members[a[0]]) members[a[0]].push(id); else pool.push(id);
-  }
-  letters.forEach((g, i) => { while (members[g].length > want[i]) pool.push(members[g].pop()); });
-  letters.forEach((g, i) => { while (members[g].length < want[i] && pool.length) members[g].push(pool.shift()); });
-  const out = {};
-  for (const g of letters) {
-    members[g].sort((x, y) => ((assign[x] && assign[x][0] === g ? assign[x][1] : 1e9) - (assign[y] && assign[y][0] === g ? assign[y][1] : 1e9)));
-    members[g].forEach((id, k) => { out[id] = [g, k + 1]; });
-  }
-  return out;
-}
-
-// Keep proportions as phones come and go, without renumbering anyone: move the
-// newest phones out of groups that have too many into groups that have too few.
-function balance(assign, awakeIds, groups, weights) {
-  const letters = groupLetters(groups);
-  const want = groupTargets(awakeIds.length, weights);
-  const of = g => awakeIds.filter(id => assign[id] && assign[id][0] === g);
-  let moved = false;
-  for (let guard = 0; guard < 64; guard++) {
-    const have = letters.map(g => of(g).length);
-    const over = letters.findIndex((g, i) => have[i] > want[i]);
-    const under = letters.findIndex((g, i) => have[i] < want[i]);
-    if (over < 0 || under < 0) break;
-    const id = of(letters[over]).pop(); // the most recent arrival in that group
-    assign[id] = [letters[under], lowestFreeRank(assign, letters[under], id)];
-    moved = true;
-  }
-  return moved;
-}
+// Phones are dealt in join order, as in Phase Study: A1, B1, C1, A2, B2, C2…
+const slotToAssign = (slot, n) => [LETTERS[slot % n], Math.floor(slot / n) + 1];
 
 // Each group's ranks that are awake, sorted: scatter deals notes among these,
 // so a phone that locks never takes notes with it.

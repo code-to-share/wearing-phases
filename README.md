@@ -33,8 +33,8 @@ One person can do everything from the host laptop. Several people can each live-
 2. The audience scans it and taps **Join**.
 3. **Live code:** write code, **Ctrl/⌘ + Enter** to play. The first time, everything starts together 1.5 s later; after that changes land on the next cycle (or 2, 4 cycles, or right away). **Ctrl/⌘ + .** stops your slot.
 4. **Score:** pick a piece, or paste a GitHub link to one, then **Start score**. Click the timeline to choose where to start. *Score drift, live* overrides the score's ratio while it plays; **Follow score** gives it back.
-5. **Groups and phasing:** how many groups, and their proportions (`A:3 B:1` puts three times as many phones in A). Each group row has a drift slider, a **tape** switch and **Align**. **Spread** drifts the groups against each other. Click a letter to mute a group.
-6. **Room:** **Calibrate levels**, **Standby** (blacks out the screens), **Re-deal**.
+5. **Groups and phasing:** how many groups. Phones are dealt in the order they join, as in Phase Study: A1, B1, C1, A2, B2… Each group row has a drift slider, a **tape** switch and **Align**. **Spread** drifts the groups against each other. Click a letter to mute a group.
+6. **Room:** **Calibrate levels**, **Standby** (blacks out the screens), **Re-deal** (deals every phone present again, in join order).
 
 ### Drift, spread, tape
 

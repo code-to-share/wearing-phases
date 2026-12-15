@@ -89,7 +89,7 @@ const firstScore = 0;
 const firstGroups = Math.max(1, Math.min(MAX_GROUPS, compileScore(SCORES[firstScore]).groups.length));
 let S = {
   v: 3, seq: 0, iat: 0, host: null,
-  groups: firstGroups, weights: Array(firstGroups).fill(1), keep: true, assign: {}, ranks: {}, muted: [], standby: false, words: false, look: 'ring', codeInfo: true,
+  groups: firstGroups, assign: {}, nextSlot: 0, ranks: {}, muted: [], standby: false, words: false, look: 'ring', codeInfo: true,
   message: null,
   hydra: null,            // { id, at, code, groups, bare }: Hydra visuals on the phones
   code: {
@@ -331,19 +331,10 @@ async function apply(a, from) {
     case 'groups': {
       const n = Math.max(1, Math.min(MAX_GROUPS, Math.round(+a.n) || 1));
       S.groups = n;
-      S.weights = Array.from({ length: n }, (_, i) => S.weights[i] ?? 1);
-      S.assign = redeal(S.assign, awakeIds(), n, S.weights);
+      redeal();
       break;
     }
-    case 'weights': {
-      const w = parseWeights(a.text, S.groups);
-      if (!w) return;
-      S.weights = w;
-      S.assign = redeal(S.assign, awakeIds(), S.groups, S.weights);
-      break;
-    }
-    case 'keep': S.keep = !!a.on; if (S.keep) balance(S.assign, awakeIds(), S.groups, S.weights); break;
-    case 'redeal': S.assign = redeal(S.assign, awakeIds(), S.groups, S.weights); break;
+    case 'redeal': redeal(); break;
     case 'mode': code.mode = a.mode === 'scatter' ? 'scatter' : 'all'; break;
     case 'drift': code.drift[a.g] = curveTo(code.drift[a.g], +a.r1, +a.glide); break;
     case 'spread': code.spread = curveTo(code.spread, +a.r1, +a.glide); break;
@@ -401,8 +392,7 @@ function setScore(score, idx, source, link) {
   const n = compileScore(score).groups.length;
   if (n !== S.groups && n <= MAX_GROUPS) {
     S.groups = n;
-    S.weights = Array.from({ length: n }, (_, i) => S.weights[i] ?? 1);
-    S.assign = redeal(S.assign, awakeIds(), n, S.weights);
+    redeal();
   }
   $('fromCtrl').value = '0:00';
 }
@@ -416,7 +406,15 @@ function onPresence(m, host) {
   if (m.gone) { if (prev) prev.gone = true; return; }   // the broker's last will: connection lost
   if (!prev && roster.size > 2000) return;              // someone flooding the room with fake phones
   roster.set(m.id, { ...m, gone: false, first: prev ? prev.first : localNow(), last: localNow() });
-  if (host && !S.assign[m.id]) { dealNew(S.assign, m.id, awakeIds(), S.groups, S.weights); S.ranks = awakeRanks(S.assign, awakeIds()); publishSoon(); }
+  if (host && !S.assign[m.id]) { S.assign[m.id] = slotToAssign(S.nextSlot++, S.groups); S.ranks = awakeRanks(S.assign, awakeIds()); publishSoon(); }
+}
+
+// Deal every phone present into groups again, in join order (as in Phase Study)
+function redeal() {
+  const ids = awakeIds();
+  S.assign = {};
+  ids.forEach((id, i) => { S.assign[id] = slotToAssign(i, S.groups); });
+  S.nextSlot = ids.length;
 }
 
 let calib = null;
@@ -437,15 +435,14 @@ function rosterRows() {
     .sort((a, b) => a.l.sort - b.l.sort || a.p.first - b.p.first);
 }
 
-// Every second (host): forget long-gone phones, keep proportions, keep the
-// list of awake ranks (scatter) current
+// Every second (host): forget long-gone phones, keep the list of awake ranks
+// (scatter) current
 function tendRoom() {
   if (!isHost) return;
   const now = localNow();
   for (const [id, p] of roster) if (now - p.last > FORGET_MS) { roster.delete(id); delete S.assign[id]; }
   const ids = awakeIds();
   let changed = false;
-  if (S.keep && balance(S.assign, ids, S.groups, S.weights)) changed = true;
   const ranks = awakeRanks(S.assign, ids);
   if (JSON.stringify(ranks) !== JSON.stringify(S.ranks || {})) { S.ranks = ranks; changed = true; }
   if (changed) publishSoon();
@@ -580,8 +577,6 @@ function renderSlots() {
 
 function renderGroups() {
   if (document.activeElement !== $('groupsCtrl')) $('groupsCtrl').value = S.groups;
-  if (document.activeElement !== $('weightsCtrl')) $('weightsCtrl').value = formatWeights(S.weights);
-  $('keepCtrl').checked = S.keep;
   $('modeSel').value = C().mode;
   const box = $('groupRows'), want = letters().join('');
   if (box.dataset.letters !== want) {
@@ -964,12 +959,6 @@ $('timeline').addEventListener('click', timelineClick);
 $('timeline').addEventListener('mousemove', ev => { ev.currentTarget.style.cursor = laneAt(ev) && laneAt(ev) !== 'room' ? 'pointer' : ''; });
 
 $('groupsCtrl').onchange = ev => request({ type: 'groups', n: +ev.target.value });
-$('weightsCtrl').onchange = ev => {
-  if (!parseWeights(ev.target.value, S.groups)) { ev.target.style.borderColor = themeColor('--c2'); return; }
-  ev.target.style.borderColor = '';
-  request({ type: 'weights', text: ev.target.value });
-};
-$('keepCtrl').onchange = ev => request({ type: 'keep', on: ev.target.checked });
 $('modeSel').onchange = ev => request({ type: 'mode', mode: ev.target.value });
 $('spreadCtrl').oninput = ev => sendThrottled('spread', { type: 'spread', r1: +ev.target.value, glide: +$('glideCtrl').value });
 $('alignAllBtn').onclick = () => request({ type: 'align', g: 'all' });
