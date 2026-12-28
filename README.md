@@ -1,4 +1,4 @@
-# It’s a code phase
+# Wearing Phases: Turning Phones into Sonic Parangolés
 
 A room full of phones, two ways of making music at once:
 
@@ -7,7 +7,7 @@ A room full of phones, two ways of making music at once:
 
 The audience's phones are the instruments. They join from a QR code, are dealt into groups, and show a turning circle and, unless the conductor switches it off, the lines of live code reaching them.
 
-It brings together two pieces by Gabriel Vigliensoni, [Orbit Ensemble](https://github.com/vigliensoni/orbit-ensemble) (live code by orbit, drift inside a group, scatter) and [Phase Study](https://github.com/vigliensoni/phase-study) (scores, tape phasing, the editor). It's a code phase adds:
+It brings together two pieces by Gabriel Vigliensoni, Orbit Ensemble (live code by orbit, drift inside a group, scatter) and [Phase Study](https://github.com/vigliensoni/phase-study) (scores, tape phasing, the editor). Wearing Phases adds:
 
 - the score and the live code in the same room, on one clock and one set of groups;
 - spread and tape for the live code, so both layers phase the same way;
@@ -86,7 +86,7 @@ Open `editor.html` from the score panel, or write `score.json` by hand. A score 
 }
 ```
 
-One thing only It’s a code phase reads:
+One thing only Wearing Phases reads:
 
 - `"code": [{ "name": "I", "code": "…" }]` on the score: live-code sections, offered in the **load** menu above the conductor's editor.
 
@@ -163,7 +163,7 @@ The page holds a wake lock, with a muted looping video as a fallback.
 
 ## Credits and licence
 
-- It's a code phase: Uandha Fernandes Barbosa, built on Gabriel Vigliensoni's Orbit Ensemble and Phase Study.
+- Wearing Phases: Uandha Fernandes Barbosa, built on Gabriel Vigliensoni's Orbit Ensemble and Phase Study.
 - Pieces and their sounds: the cello samples are from GAMMA; the synth sounds are rendered from the scstd synth; the earthquakes are USGS data (public domain); travel-time tables from IASP91.
 - Orbit Ensemble and Phase Study: Gabriel Vigliensoni. Phase Study's code is MIT (`score/LICENSE-phase-study.md`), including the simulator in `desktop/`; the demo sounds in `assets/demo/` are from Phase Study.
 - Hydra (hydra-synth) by Olivia Jack, AGPL-3.0.
